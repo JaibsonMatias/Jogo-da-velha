@@ -168,3 +168,8 @@ A implementação atual é educacional e ainda precisa de alguns cuidados antes 
 
 - GitHub: [@JaibsonMatias](https://github.com/JaibsonMatias)
 - LinkedIn: [linkedin.com/in/jaibson-matias](https://www.linkedin.com/in/jaibson-matias/)
+
+## Outros projetos online
+
+- [Cardigital profissional](https://cardigitaljaibson.netlify.app/)
+- [Código do Cardigital](https://github.com/JaibsonMatias/cardigital)
