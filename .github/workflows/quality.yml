@@ -36,10 +36,11 @@ jobs:
             RANGE="$BEFORE_SHA..$CURRENT_SHA"
           fi
           count=0
+          pattern='^(feat|fix|docs|refactor|test|chore|ci|perf|build|revert)(\([^)]*\))?!?:[[:space:]].+'
           while IFS= read -r subject; do
             [[ -z "$subject" ]] && continue
             count=$((count + 1))
-            if ! [[ "$subject" =~ ^(feat|fix|docs|refactor|test|chore|ci|perf|build|revert)(\([^)]*\))?!?:[[:space:]].+ ]]; then
+            if ! [[ "$subject" =~ $pattern ]]; then
               echo "Mensagem inválida: $subject"
               echo "Use, por exemplo: docs(readme): atualiza instruções de execução"
               exit 1
