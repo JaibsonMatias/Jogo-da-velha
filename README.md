@@ -1,4 +1,5 @@
 # Jogo da Velha Full Stack
+[![Quality](https://github.com/JaibsonMatias/Jogo-da-velha/actions/workflows/quality.yml/badge.svg)](https://github.com/JaibsonMatias/Jogo-da-velha/actions/workflows/quality.yml)
 
 > Projeto em desenvolvimento para praticar construção de APIs com Node.js, Express e Prisma.
 
