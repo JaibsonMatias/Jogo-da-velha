@@ -59,6 +59,8 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Validar schema do Prisma
+        env:
+          DATABASE_URL: mysql://user:password@127.0.0.1:3306/app
         run: npx prisma validate
       - name: Executar testes disponíveis
         run: npm test --if-present
