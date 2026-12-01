@@ -173,3 +173,7 @@ A implementação atual é educacional e ainda precisa de alguns cuidados antes 
 
 - [Cardigital profissional](https://cardigitaljaibson.netlify.app/)
 - [Código do Cardigital](https://github.com/JaibsonMatias/cardigital)
+
+## Contribuição
+
+Consulte [`CONTRIBUTING.md`](CONTRIBUTING.md) para o padrão de commits e orientações de contribuição.
