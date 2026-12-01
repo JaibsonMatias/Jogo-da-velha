@@ -1,4 +1,4 @@
-# Jogo da velha
+# Jogo da Velha Full Stack
 
 > Projeto em desenvolvimento para praticar construção de APIs com Node.js, Express e Prisma.
 
