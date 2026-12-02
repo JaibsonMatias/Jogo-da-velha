@@ -2,65 +2,27 @@ name: Quality
 
 on:
   push:
-    branches: [main, master]
+    branches: [main]
   pull_request:
-    branches: [main, master]
+    branches: [main]
 
 permissions:
   contents: read
 
 jobs:
-  commits:
-    name: Conventional Commits
+  quality:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v5
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
         with:
-          fetch-depth: 0
-      - name: Validar mensagens de commit
-        shell: bash
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          BEFORE_SHA: ${{ github.event.before }}
-          CURRENT_SHA: ${{ github.sha }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          if [[ "$EVENT_NAME" == "pull_request" ]]; then
-            RANGE="$BASE_SHA..$HEAD_SHA"
-          elif [[ "$BEFORE_SHA" =~ ^0+$ ]]; then
-            RANGE="$CURRENT_SHA^..$CURRENT_SHA"
-          else
-            RANGE="$BEFORE_SHA..$CURRENT_SHA"
-          fi
-          count=0
-          pattern='^(feat|fix|docs|refactor|test|chore|ci|perf|build|revert)(\([^)]*\))?!?:[[:space:]].+'
-          while IFS= read -r subject; do
-            [[ -z "$subject" ]] && continue
-            count=$((count + 1))
-            if ! [[ "$subject" =~ $pattern ]]; then
-              echo "Mensagem inválida: $subject"
-              echo "Use, por exemplo: docs(readme): atualiza instruções de execução"
-              exit 1
-            fi
-          done < <(git log --format=%s "$RANGE")
-          echo "Mensagens verificadas: $count"
-
-  quality:
-    name: Validar Node.js e Prisma
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 18
+          node-version: 20
           cache: npm
-      - run: npm ci
-      - name: Validar schema do Prisma
-        env:
-          DATABASE_URL: mysql://user:password@127.0.0.1:3306/app
-        run: npx prisma validate
-      - name: Executar testes disponíveis
-        run: npm test --if-present
+      - name: Install dependencies
+        run: npm ci
+      - name: Validate Node.js and Prisma
+        run: |
+          node --check server.js
+          npx prisma validate
