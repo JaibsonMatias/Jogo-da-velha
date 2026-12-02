@@ -1,13 +1,13 @@
 # Jogo da Velha Full Stack
 [![Quality](https://github.com/JaibsonMatias/Jogo-da-velha/actions/workflows/quality.yml/badge.svg)](https://github.com/JaibsonMatias/Jogo-da-velha/actions/workflows/quality.yml)
 
-> Projeto em desenvolvimento para praticar construção de APIs com Node.js, Express e Prisma.
+> Aplicação web funcional para jogar Jogo da Velha localmente com dois jogadores e praticar construção de APIs com Node.js, Express e Prisma.
 
 [![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![Express](https://img.shields.io/badge/Express-4.x-000000?logo=express&logoColor=white)](https://expressjs.com/)
 [![Prisma](https://img.shields.io/badge/Prisma-6.x-2D3748?logo=prisma&logoColor=white)](https://www.prisma.io/)
 
-Este repositório é a base de uma aplicação web. Apesar do nome, a versão atual ainda não implementa todas as regras do jogo da velha. O foco atual está no servidor, na API de usuários e na integração com banco de dados.
+O projeto possui uma interface completa para partidas locais, placar durante a sessão, reinício de rodada e cadastro de usuários integrado à API. As partidas ainda não são persistidas no banco.
 
 ## Funcionalidades atuais
 
@@ -16,6 +16,9 @@ Este repositório é a base de uma aplicação web. Apesar do nome, a versão at
 - endpoint de verificação da API;
 - cadastro de usuários usando Prisma e MySQL;
 - modelo de usuário com nome, e-mail, senha, nome de usuário e avatar.
+- jogo para dois jogadores no mesmo dispositivo;
+- validação de vitória, empate, troca de turno e placar;
+- endpoint de saúde em `GET /api/health`.
 
 ## Tecnologias
 
@@ -143,18 +146,11 @@ A API retorna o usuário criado com status HTTP `201`.
 
 ## Segurança
 
-A implementação atual é educacional e ainda precisa de alguns cuidados antes de ser usada em produção. Entre os próximos ajustes estão:
-
-- aplicar hash na senha antes de armazená-la;
-- não retornar a senha na resposta da API;
-- validar e sanitizar os dados recebidos;
-- tratar erros de banco e requisições inválidas;
-- configurar variáveis de ambiente por ambiente;
-- adicionar autenticação e autorização.
+A API valida os campos de cadastro, normaliza o e-mail, aplica hash `scrypt` na senha, não retorna a senha na resposta e trata e-mails duplicados e JSON inválido. Antes de produção, ainda é necessário adicionar autenticação, autorização, rate limiting e persistência de partidas.
 
 ## Roadmap
 
-- [ ] Implementar as regras do jogo da velha;
+- [x] Implementar as regras do jogo da velha para dois jogadores locais;
 - [ ] criar partidas e jogadas persistidas;
 - [ ] separar rotas, controladores e serviços;
 - [ ] validar dados com uma biblioteca dedicada;
