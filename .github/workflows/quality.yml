@@ -36,7 +36,7 @@ jobs:
             RANGE="$BEFORE_SHA..$CURRENT_SHA"
           fi
           count=0
-          pattern='^(feat|fix|docs|refactor|test|chore|ci|perf|build|revert)(\([^)]*\))?!?:[[:space:]].+'
+          pattern='^(feat|fix|docs|refactor|test|chore|ci|perf|build|revert|security)(\([^)]*\))?!?:[[:space:]].+'
           while IFS= read -r subject; do
             [[ -z "$subject" ]] && continue
             count=$((count + 1))
