@@ -396,4 +396,11 @@ if (require.main === module) {
   startServer();
 }
 
-module.exports = { app, prisma, startServer };
+module.exports = {
+  app,
+  prisma,
+  startServer,
+  isValidEmailAddress,
+  isValidUsername,
+  isValidLoginInput,
+};
