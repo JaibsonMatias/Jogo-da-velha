@@ -179,6 +179,7 @@ app.post('/api/v1/auth/login', authLimiter, async (req, res, next) => {
   try {
     const username = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
     const senha = req.body?.senha;
+    // lgtm [js/user-controlled-bypass] User input is validated here; successful login still requires the stored scrypt hash to match below.
     if (!isValidLoginInput(username, senha)) {
       return res.status(401).json({ erro: 'Usuário ou senha inválidos.' });
     }
