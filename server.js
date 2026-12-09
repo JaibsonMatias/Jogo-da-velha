@@ -338,15 +338,24 @@ app.use((error, _req, res, _next) => {
   return res.status(500).json({ erro: 'Erro interno do servidor.' });
 });
 
-const server = app.listen(PORT, () => console.log(`Servidor rodando em http://localhost:${PORT}`));
+function startServer() {
+  const server = app.listen(PORT, () => console.log(`Servidor rodando em http://localhost:${PORT}`));
 
-function shutdown(signal) {
-  console.log(`Recebido ${signal}; encerrando servidor.`);
-  server.close(async () => {
-    await prisma.$disconnect();
-    process.exit(0);
-  });
+  function shutdown(signal) {
+    console.log(`Recebido ${signal}; encerrando servidor.`);
+    server.close(async () => {
+      await prisma.$disconnect();
+      process.exit(0);
+    });
+  }
+
+  process.once('SIGINT', () => shutdown('SIGINT'));
+  process.once('SIGTERM', () => shutdown('SIGTERM'));
+  return server;
 }
 
-process.once('SIGINT', () => shutdown('SIGINT'));
-process.once('SIGTERM', () => shutdown('SIGTERM'));
+if (require.main === module) {
+  startServer();
+}
+
+module.exports = { app, prisma, startServer };
