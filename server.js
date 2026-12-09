@@ -88,6 +88,44 @@ function parsePositiveId(value) {
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
+function isValidEmailAddress(value) {
+  if (typeof value !== 'string' || value.length > 254) return false;
+  const atIndex = value.indexOf('@');
+  if (atIndex < 1 || atIndex !== value.lastIndexOf('@')) return false;
+
+  const local = value.slice(0, atIndex);
+  const domain = value.slice(atIndex + 1);
+  if (local.length > 64 || domain.length > 253 || !domain.includes('.')) return false;
+  if (local.startsWith('.') || local.endsWith('.') || local.includes('..')) return false;
+  if (!/^[a-z0-9._%+-]+$/i.test(local)) return false;
+
+  const labels = domain.split('.');
+  if (labels.length < 2) return false;
+  return labels.every(label => {
+    if (!label || label.length > 63) return false;
+    if (!/^[a-z0-9]/i.test(label) || !/[a-z0-9]$/i.test(label)) return false;
+    for (const character of label) {
+      if (!/[a-z0-9-]/i.test(character)) return false;
+    }
+    return true;
+  });
+}
+
+function isValidUsername(value) {
+  if (typeof value !== 'string' || value.length < 3 || value.length > 30) return false;
+  for (const character of value) {
+    if (!/[a-z0-9_.-]/i.test(character)) return false;
+  }
+  return true;
+}
+
+function isValidLoginInput(username, password) {
+  return (isValidUsername(username) || isValidEmailAddress(username))
+    && typeof password === 'string'
+    && password.length >= 8
+    && password.length <= 128;
+}
+
 app.get('/api', (_req, res) => res.json({ message: 'API funcionando corretamente!' }));
 app.get('/api/health', (_req, res) => res.json({ status: 'ok', service: 'jogo-da-velha' }));
 
@@ -107,7 +145,7 @@ app.post(['/api/v1/auth/register', '/api/v1/usuarios'], authLimiter, async (req,
     if (typeof senha !== 'string' || senha.length < 8 || senha.length > 128) {
       return res.status(400).json({ erro: 'A senha deve ter entre 8 e 128 caracteres.' });
     }
-    if (normalizedUsername.length < 3 || normalizedUsername.length > 30) {
+    if (!isValidUsername(normalizedUsername)) {
       return res.status(400).json({ erro: 'O nome de usuário deve ter entre 3 e 30 caracteres.' });
     }
     if (typeof avatar !== 'string' || avatar.length > 500) {
@@ -141,7 +179,7 @@ app.post('/api/v1/auth/login', authLimiter, async (req, res, next) => {
   try {
     const username = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
     const senha = req.body?.senha;
-    if (username.length < 3 || username.length > 254 || typeof senha !== 'string' || senha.length > 128) {
+    if (!isValidLoginInput(username, senha)) {
       return res.status(401).json({ erro: 'Usuário ou senha inválidos.' });
     }
 
