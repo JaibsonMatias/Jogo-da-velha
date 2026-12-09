@@ -139,7 +139,7 @@ app.post(['/api/v1/auth/register', '/api/v1/usuarios'], authLimiter, async (req,
     if (normalizedName.length < 2 || normalizedName.length > 80) {
       return res.status(400).json({ erro: 'O nome deve ter entre 2 e 80 caracteres.' });
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    if (!isValidEmailAddress(normalizedEmail)) {
       return res.status(400).json({ erro: 'Informe um e-mail válido.' });
     }
     if (typeof senha !== 'string' || senha.length < 8 || senha.length > 128) {
