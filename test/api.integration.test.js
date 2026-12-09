@@ -1,14 +1,15 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
+const { randomUUID } = require('node:crypto');
 const { app, prisma } = require('../server');
 
 test('API online autentica usuários e protege partidas contra concorrência', {
   skip: !process.env.DATABASE_URL,
 }, async () => {
   await prisma.$connect();
-  await prisma.jogada.deleteMany();
-  await prisma.partida.deleteMany();
-  await prisma.usuario.deleteMany();
+  const testRunId = randomUUID().slice(0, 8);
+  const createdUserIds = [];
+  const createdGameIds = [];
 
   const server = app.listen(0, '127.0.0.1');
   await new Promise(resolve => server.once('listening', resolve));
@@ -26,17 +27,20 @@ test('API online autentica usuários e protege partidas contra concorrência', {
   }
 
   async function register(username) {
+    const uniqueUsername = `${username}-${testRunId}`;
     const response = await request('/api/v1/auth/register', {
       method: 'POST',
       body: {
         nome: username,
-        email: `${username}@example.test`,
-        username,
+        email: `${uniqueUsername}@example.test`,
+        username: uniqueUsername,
         senha: 'Senha-forte-123',
       },
     });
     assert.equal(response.status, 201);
-    return response.json();
+    const payload = await response.json();
+    createdUserIds.push(payload.usuario.id);
+    return payload;
   }
 
   try {
@@ -57,7 +61,7 @@ test('API online autentica usuários e protege partidas contra concorrência', {
 
     const login = await request('/api/v1/auth/login', {
       method: 'POST',
-      body: { username: 'alice', senha: 'Senha-forte-123' },
+      body: { username: alice.usuario.username, senha: 'Senha-forte-123' },
     });
     assert.equal(login.status, 200);
     assert.ok((await login.json()).token);
@@ -74,6 +78,7 @@ test('API online autentica usuários e protege partidas contra concorrência', {
     });
     assert.equal(created.status, 201);
     const game = await created.json();
+    createdGameIds.push(game.id);
 
     const joined = await request(`/api/v1/partidas/${game.id}/entrar`, {
       method: 'POST',
@@ -126,9 +131,13 @@ test('API online autentica usuários e protege partidas contra concorrência', {
     await new Promise((resolve, reject) => {
       server.close(error => error ? reject(error) : resolve());
     });
-    await prisma.jogada.deleteMany();
-    await prisma.partida.deleteMany();
-    await prisma.usuario.deleteMany();
+    if (createdGameIds.length > 0) {
+      await prisma.jogada.deleteMany({ where: { partidaId: { in: createdGameIds } } });
+      await prisma.partida.deleteMany({ where: { id: { in: createdGameIds } } });
+    }
+    if (createdUserIds.length > 0) {
+      await prisma.usuario.deleteMany({ where: { id: { in: createdUserIds } } });
+    }
     await prisma.$disconnect();
   }
 });
