@@ -189,3 +189,11 @@ A API valida os campos de cadastro, normaliza o e-mail, aplica hash `scrypt` na 
 ## Contribuição
 
 Consulte [`CONTRIBUTING.md`](CONTRIBUTING.md) para o padrão de commits e orientações de contribuição.
+
+## Configuração e segurança
+
+Copie `.env.example` para `.env` e configure `DATABASE_URL`. Em produção, defina `JWT_SECRET` com pelo menos 32 bytes aleatórios; a aplicação recusa iniciar em produção sem esse segredo. Nunca versione o arquivo `.env`.
+
+## Testes
+
+A suíte inclui testes da lógica do tabuleiro, hashing de senhas, tokens JWT e testes de integração da API com MySQL. Os testes de integração são executados quando `DATABASE_URL` está definida. O workflow de qualidade inicia um MySQL efêmero, aplica o schema com Prisma e executa a suíte completa.
