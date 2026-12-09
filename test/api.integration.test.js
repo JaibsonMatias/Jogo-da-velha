@@ -40,6 +40,17 @@ test('API online autentica usuários e protege partidas contra concorrência', {
   }
 
   try {
+    const invalidRegistration = await request('/api/v1/auth/register', {
+      method: 'POST',
+      body: {
+        nome: 'Invalid',
+        email: '.invalid..address@example.test',
+        username: 'invalid-user',
+        senha: 'Senha-forte-123',
+      },
+    });
+    assert.equal(invalidRegistration.status, 400);
+
     const alice = await register('alice');
     const bob = await register('bob');
     const outsider = await register('outsider');
