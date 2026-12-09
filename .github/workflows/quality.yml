@@ -49,8 +49,25 @@ jobs:
           echo "Mensagens verificadas: $count"
 
   quality:
-    name: Validar Node.js e Prisma
+    name: Validar Node.js, Prisma e API online
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: jogo_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      DATABASE_URL: mysql://root:root@127.0.0.1:3306/jogo_test
+      JWT_SECRET: ci-only-secret-with-at-least-thirty-two-bytes
+      NODE_ENV: test
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
@@ -62,5 +79,7 @@ jobs:
         env:
           DATABASE_URL: mysql://user:password@127.0.0.1:3306/app
         run: npx prisma validate
-      - name: Executar testes da lógica do tabuleiro
+      - name: Criar schema no MySQL efêmero
+        run: npx prisma db push
+      - name: Executar testes unitários e integração da API
         run: npm test
