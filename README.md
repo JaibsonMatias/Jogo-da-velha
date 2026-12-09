@@ -82,7 +82,7 @@ CREATE DATABASE jogo_velha;
 DATABASE_URL="mysql://USUARIO:SENHA@localhost:3306/jogo_velha"
 ```
 
-Substitua `USUARIO` e `SENHA` pelas credenciais do seu ambiente. Nunca publique o arquivo `.env` nem credenciais reais.
+Substitua `USUARIO` e `SENHA` pelas credenciais do seu ambiente. Nunca publique o arquivo `.env` nem credenciais reais. O `.env.example` contém apenas nomes e valores fictícios para referência; copie-o para `.env` e preencha localmente sem versionar o arquivo real.
 
 5. Gere o cliente Prisma e aplique o schema no banco:
 
