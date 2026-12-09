@@ -1,0 +1,115 @@
+name: API Performance Monitor
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+  schedule:
+    - cron: "12 8 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-performance-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api-performance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate source and Prisma schema
+        env:
+          DATABASE_URL: mysql://user:password@127.0.0.1:3306/app
+        run: |
+          node --check server.js
+          npx prisma validate
+          npx prisma generate
+
+      - name: Start API
+        env:
+          DATABASE_URL: mysql://user:password@127.0.0.1:3306/app
+          PORT: 8080
+        run: |
+          node server.js > /tmp/jogo-api.log 2>&1 &
+          echo $! > /tmp/jogo-api.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8080/api/health > /tmp/health.json; then
+              cat /tmp/health.json
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/jogo-api.log
+          exit 1
+
+      - name: Measure API response latency
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import statistics
+          import time
+          import urllib.request
+
+          url = "http://127.0.0.1:8080/api/health"
+          samples = []
+          for _ in range(100):
+              started = time.perf_counter()
+              with urllib.request.urlopen(url, timeout=5) as response:
+                  if response.status != 200:
+                      raise SystemExit(f"Unexpected HTTP status: {response.status}")
+                  payload = json.loads(response.read())
+                  if payload.get("status") != "ok":
+                      raise SystemExit(f"Unexpected health response: {payload}")
+              samples.append((time.perf_counter() - started) * 1000)
+
+          ordered = sorted(samples)
+          p95 = ordered[int(len(ordered) * 0.95) - 1]
+          p99 = ordered[int(len(ordered) * 0.99) - 1]
+          report = {
+              "endpoint": "/api/health",
+              "requests": len(samples),
+              "mean_ms": round(statistics.mean(samples), 2),
+              "p95_ms": round(p95, 2),
+              "p99_ms": round(p99, 2),
+              "max_ms": round(max(samples), 2),
+              "note": "Local health-endpoint smoke benchmark; does not represent database-backed routes or production network latency."
+          }
+          from pathlib import Path
+          Path("performance-report").mkdir(exist_ok=True)
+          Path("performance-report/api-latency.json").write_text(json.dumps(report, indent=2) + chr(10))
+          print(json.dumps(report, indent=2))
+          if p95 > 200:
+              raise SystemExit("Health endpoint p95 exceeded the initial 200 ms budget.")
+          PY
+
+      - name: Stop API
+        if: always()
+        run: |
+          if [ -f /tmp/jogo-api.pid ]; then
+            kill "$(cat /tmp/jogo-api.pid)" || true
+          fi
+
+      - name: Upload performance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jogo-api-performance-${{ github.run_id }}-${{ github.run_attempt }}
+          path: performance-report/
+          if-no-files-found: warn
+          retention-days: 30
