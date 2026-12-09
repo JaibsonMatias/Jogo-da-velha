@@ -49,7 +49,7 @@ jobs:
           echo "Mensagens verificadas: $count"
 
   quality:
-    name: Validar Node.js, Prisma e API online
+    name: Validar Node.js e Prisma
     runs-on: ubuntu-latest
     services:
       mysql:
