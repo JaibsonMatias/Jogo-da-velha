@@ -25,7 +25,7 @@ O projeto possui uma interface completa para partidas locais e uma API para usu√
 
 ## Tecnologias
 
-- **Node.js 18+** e npm;
+- **Node.js 22.12+** e npm;
 - **Express** para o servidor HTTP;
 - **Prisma ORM** para acesso ao banco de dados;
 - **MySQL** como banco de dados;
@@ -50,7 +50,7 @@ O projeto possui uma interface completa para partidas locais e uma API para usu√
 
 Antes de come√ßar, instale:
 
-- Node.js 18 ou superior;
+- Node.js 22.12 ou superior;
 - npm;
 - MySQL local ou remoto;
 - Git, caso queira clonar o reposit√≥rio.
