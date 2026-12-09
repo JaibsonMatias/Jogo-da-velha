@@ -22,7 +22,7 @@ function hashPassword(password) {
 }
 
 function verifyPassword(password, stored) {
-  if (typeof password !== 'string' || typeof stored !== 'string') return false;
+  if (typeof password !== 'string' || password.length < 8 || password.length > 128 || typeof stored !== 'string') return false;
   const parts = stored.split('$');
   if (parts.length !== 3 || parts[0] !== 'scrypt') return false;
   const [, salt, expected] = parts;
