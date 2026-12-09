@@ -17,7 +17,7 @@ const JWT_SECRET = createJwtSecret(process.env);
 const TOKEN_TTL = process.env.JWT_TTL || '8h';
 
 app.disable('x-powered-by');
-app.use(express.json({ limit: '100kb' }));
+app.use(express.json({ limit: '2kb' }));
 app.use(express.static('public'));
 app.use('/api', rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -119,13 +119,6 @@ function isValidUsername(value) {
   return true;
 }
 
-function isValidLoginInput(username, password) {
-  return (isValidUsername(username) || isValidEmailAddress(username))
-    && typeof password === 'string'
-    && password.length >= 8
-    && password.length <= 128;
-}
-
 app.get('/api', (_req, res) => res.json({ message: 'API funcionando corretamente!' }));
 app.get('/api/health', (_req, res) => res.json({ status: 'ok', service: 'jogo-da-velha' }));
 
@@ -179,11 +172,6 @@ app.post('/api/v1/auth/login', authLimiter, async (req, res, next) => {
   try {
     const username = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
     const senha = req.body?.senha;
-    // lgtm [js/user-controlled-bypass] User input is validated here; successful login still requires the stored scrypt hash to match below.
-    if (!isValidLoginInput(username, senha)) {
-      return res.status(401).json({ erro: 'Usuário ou senha inválidos.' });
-    }
-
     const user = await prisma.usuario.findFirst({
       where: {
         OR: [
@@ -403,5 +391,4 @@ module.exports = {
   startServer,
   isValidEmailAddress,
   isValidUsername,
-  isValidLoginInput,
 };
