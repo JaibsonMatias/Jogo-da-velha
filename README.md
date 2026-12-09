@@ -190,6 +190,19 @@ A API valida os campos de cadastro, normaliza o e-mail, aplica hash `scrypt` na 
 
 Consulte [`CONTRIBUTING.md`](CONTRIBUTING.md) para o padrão de commits e orientações de contribuição.
 
+## Migração de banco existente
+
+A migração adiciona uma restrição de unicidade ao campo `usuario.username`. Antes de aplicar em uma base que já contém usuários, verifique se há nomes repetidos (considerando a collation do MySQL):
+
+```sql
+SELECT username, COUNT(*) AS quantidade
+FROM usuario
+GROUP BY username
+HAVING COUNT(*) > 1;
+```
+
+Se a consulta retornar linhas, resolva os nomes duplicados de forma revisada antes de executar `npx prisma migrate deploy`. Não apague usuários para contornar a restrição; cada conta deve manter seu e-mail e identidade próprios. A migração cria tabelas de partidas e jogadas e não remove os registros existentes.
+
 ## Configuração e segurança
 
 Copie `.env.example` para `.env` e configure `DATABASE_URL`. Em produção, defina `JWT_SECRET` com pelo menos 32 bytes aleatórios; a aplicação recusa iniciar em produção sem esse segredo. Nunca versione o arquivo `.env`.
