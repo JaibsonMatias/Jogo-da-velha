@@ -8,10 +8,46 @@ datasource db {
 }
 
 model usuario {
-  id          Int     @id @default(autoincrement())
-  nome        String
-  email       String  @unique
-  senha       String
-  username    String
-  avatar      String
+  id                  Int       @id @default(autoincrement())
+  nome                String
+  email               String    @unique
+  senha               String
+  username            String    @unique
+  avatar              String
+  partidasCriadas     Partida[] @relation("PartidasCriadas")
+  partidasComoOponente Partida[] @relation("PartidasOponente")
+  jogadas             Jogada[]
+}
+
+model Partida {
+  id          Int       @id @default(autoincrement())
+  jogadorXId  Int
+  jogadorOId  Int?
+  status      String    @default("AGUARDANDO_OPONENTE")
+  tabuleiro   String    @default(".........")
+  turno       String    @default("X")
+  vencedorId  Int?
+  criadaEm    DateTime  @default(now())
+  atualizadaEm DateTime @updatedAt
+  jogadorX    usuario   @relation("PartidasCriadas", fields: [jogadorXId], references: [id])
+  jogadorO    usuario?  @relation("PartidasOponente", fields: [jogadorOId], references: [id])
+  jogadas     Jogada[]
+
+  @@index([status])
+  @@index([jogadorXId])
+  @@index([jogadorOId])
+}
+
+model Jogada {
+  id        Int      @id @default(autoincrement())
+  partidaId Int
+  jogadorId Int
+  simbolo   String
+  posicao   Int
+  criadaEm  DateTime @default(now())
+  partida   Partida  @relation(fields: [partidaId], references: [id], onDelete: Cascade)
+  jogador   usuario  @relation(fields: [jogadorId], references: [id])
+
+  @@unique([partidaId, posicao])
+  @@index([jogadorId])
 }

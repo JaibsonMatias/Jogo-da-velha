@@ -1,13 +1,13 @@
 # Jogo da Velha Full Stack
 [![Quality](https://github.com/JaibsonMatias/Jogo-da-velha/actions/workflows/quality.yml/badge.svg)](https://github.com/JaibsonMatias/Jogo-da-velha/actions/workflows/quality.yml)
 
-> Aplicação web funcional para jogar Jogo da Velha localmente com dois jogadores e praticar construção de APIs com Node.js, Express e Prisma.
+> Aplicação web com partidas locais e API autenticada para partidas online persistidas com Node.js, Express e Prisma.
 
-[![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-22.12%2B-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![Express](https://img.shields.io/badge/Express-4.x-000000?logo=express&logoColor=white)](https://expressjs.com/)
 [![Prisma](https://img.shields.io/badge/Prisma-6.x-2D3748?logo=prisma&logoColor=white)](https://www.prisma.io/)
 
-O projeto possui uma interface completa para partidas locais, placar durante a sessão, reinício de rodada e cadastro de usuários integrado à API. As partidas ainda não são persistidas no banco.
+O projeto possui uma interface completa para partidas locais e uma API para usuários, autenticação JWT, criação/entrada em partidas online e persistência de jogadas no MySQL.
 
 ## Funcionalidades atuais
 
@@ -19,10 +19,13 @@ O projeto possui uma interface completa para partidas locais, placar durante a s
 - jogo para dois jogadores no mesmo dispositivo;
 - validação de vitória, empate, troca de turno e placar;
 - endpoint de saúde em `GET /api/health`.
+- testes automatizados das regras do tabuleiro;
+- rate limiting para a API e para autenticação;
+- partidas e jogadas persistidas com Prisma.
 
 ## Tecnologias
 
-- **Node.js 18+** e npm;
+- **Node.js 22.12+** e npm;
 - **Express** para o servidor HTTP;
 - **Prisma ORM** para acesso ao banco de dados;
 - **MySQL** como banco de dados;
@@ -47,7 +50,7 @@ O projeto possui uma interface completa para partidas locais, placar durante a s
 
 Antes de começar, instale:
 
-- Node.js 18 ou superior;
+- Node.js 22.12 ou superior;
 - npm;
 - MySQL local ou remoto;
 - Git, caso queira clonar o repositório.
@@ -79,7 +82,7 @@ CREATE DATABASE jogo_velha;
 DATABASE_URL="mysql://USUARIO:SENHA@localhost:3306/jogo_velha"
 ```
 
-Substitua `USUARIO` e `SENHA` pelas credenciais do seu ambiente. Nunca publique o arquivo `.env` nem credenciais reais.
+Substitua `USUARIO` e `SENHA` pelas credenciais do seu ambiente. Nunca publique o arquivo `.env` nem credenciais reais. O `.env.example` contém apenas nomes e valores fictícios para referência; copie-o para `.env` e preencha localmente sem versionar o arquivo real.
 
 5. Gere o cliente Prisma e aplique o schema no banco:
 
@@ -144,18 +147,30 @@ curl -X POST http://localhost:8080/api/v1/usuarios \
 
 A API retorna o usuário criado com status HTTP `201`.
 
+### Autenticar e jogar online
+
+As rotas de autenticação retornam um JWT, que deve ser enviado como `Authorization: Bearer <token>`:
+
+- `POST /api/v1/auth/register` ou `POST /api/v1/usuarios` — cadastra usuário;
+- `POST /api/v1/auth/login` — autentica e retorna o token;
+- `POST /api/v1/partidas` — cria uma partida;
+- `GET /api/v1/partidas/abertas` — lista partidas aguardando oponente;
+- `POST /api/v1/partidas/:id/entrar` — entra como segundo jogador;
+- `GET /api/v1/partidas/:id` — consulta estado e jogadas;
+- `POST /api/v1/partidas/:id/jogadas` — aplica uma jogada com `{"posicao": 0}` até `{"posicao": 8}`.
+
 ## Segurança
 
-A API valida os campos de cadastro, normaliza o e-mail, aplica hash `scrypt` na senha, não retorna a senha na resposta e trata e-mails duplicados e JSON inválido. Antes de produção, ainda é necessário adicionar autenticação, autorização, rate limiting e persistência de partidas.
+A API valida os campos de cadastro, normaliza o e-mail, aplica hash `scrypt` na senha, não retorna a senha na resposta, usa JWT para autenticação, limita requisições e trata e-mails duplicados, JSON inválido e conflitos de jogadas.
 
 ## Roadmap
 
 - [x] Implementar as regras do jogo da velha para dois jogadores locais;
-- [ ] criar partidas e jogadas persistidas;
+- [x] criar partidas e jogadas persistidas;
 - [ ] separar rotas, controladores e serviços;
 - [ ] validar dados com uma biblioteca dedicada;
-- [ ] proteger senhas com hash;
-- [ ] adicionar testes automatizados;
+- [x] proteger senhas com hash;
+- [x] adicionar testes automatizados;
 - [ ] adicionar documentação OpenAPI/Swagger;
 - [ ] publicar uma demonstração online.
 
@@ -174,3 +189,24 @@ A API valida os campos de cadastro, normaliza o e-mail, aplica hash `scrypt` na 
 ## Contribuição
 
 Consulte [`CONTRIBUTING.md`](CONTRIBUTING.md) para o padrão de commits e orientações de contribuição.
+
+## Migração de banco existente
+
+A migração adiciona uma restrição de unicidade ao campo `usuario.username`. Antes de aplicar em uma base que já contém usuários, verifique se há nomes repetidos (considerando a collation do MySQL):
+
+```sql
+SELECT username, COUNT(*) AS quantidade
+FROM usuario
+GROUP BY username
+HAVING COUNT(*) > 1;
+```
+
+Se a consulta retornar linhas, resolva os nomes duplicados de forma revisada antes de executar `npx prisma migrate deploy`. Não apague usuários para contornar a restrição; cada conta deve manter seu e-mail e identidade próprios. A migração cria tabelas de partidas e jogadas e não remove os registros existentes.
+
+## Configuração e segurança
+
+Copie `.env.example` para `.env` e configure `DATABASE_URL`. Em produção, defina `JWT_SECRET` com pelo menos 32 bytes aleatórios; a aplicação recusa iniciar em produção sem esse segredo. Nunca versione o arquivo `.env`.
+
+## Testes
+
+A suíte inclui testes da lógica do tabuleiro, hashing de senhas, tokens JWT e testes de integração da API com MySQL. Os testes de integração são executados quando `DATABASE_URL` está definida. O workflow de qualidade inicia um MySQL efêmero, aplica o schema com Prisma e executa a suíte completa.
