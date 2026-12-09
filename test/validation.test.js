@@ -26,4 +26,3 @@ test('username validation accepts only bounded safe identifiers', () => {
   assert.equal(isValidUsername('name with spaces'), false);
   assert.equal(isValidUsername('x'.repeat(31)), false);
 });
-
