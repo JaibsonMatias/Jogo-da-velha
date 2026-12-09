@@ -45,7 +45,7 @@ jobs:
               echo "Use, por exemplo: docs(readme): atualiza instruções de execução"
               exit 1
             fi
-          done < <(git log --format=%s "$RANGE")
+          done < <(git log --no-merges --format=%s "$RANGE")
           echo "Mensagens verificadas: $count"
 
   quality:
